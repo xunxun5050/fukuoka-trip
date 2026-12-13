@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>후쿠오카 여행 대시보드</title>
+<meta name="claude:search" content="12월 후쿠오카·벳푸·우레시노 4박 5일 여행 대시보드. 하루별 일정, 이동 루트, 렌터카 구간, 숙소 주소와 지도 링크, 가볼 곳 후보, 멤버들이 좋아요로 순위를 매기고 가게를 붙이는 먹을 것 랭킹, 멤버 등록과 멤버별로 직접 추가하고 체크하는 쇼핑 목록(토벌목록), 경비 정산표를 한 페이지에 모았다. 첫 화면은 북규슈 지도 위에 숙박지를 점과 선으로 이은 여행 루트이고, 나머지는 위쪽 탭을 눌러 전환한다. 여행 일정표, 트립 플래너, 정산표.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#131315);--ink:light-dark(#18181b,#f1efec);--mut:light-dark(#5d5b58,#a9a6a1);--line:light-dark(#e6e2dc,#2c2b2e);--soft:light-dark(#f7f4ef,#1c1b1e);--red:light-dark(#d63a24,#a52a1a);--redk:light-dark(#ffffff,#fff4ee);--teal:light-dark(#0f8f84,#4cc9bb);--sun:#ffd54a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Black Han Sans","IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.05;margin:0}
+h2{font-size:clamp(26px,4vw,34px)}
+a{color:var(--teal)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.note{font-size:14px;color:var(--mut);margin:10px 0 0}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+nav a{flex:none;color:var(--mut);text-decoration:none;font-weight:700;font-size:15px;padding:0 12px;min-height:48px;display:flex;align-items:center;border-bottom:3px solid transparent}
+nav a:hover,nav a:focus-visible{color:var(--ink)}
+nav a.on{color:var(--ink);border-bottom-color:var(--red)}
+.view{display:none}.view.on{display:block}
+</style>
+<nav><div class="scroll" id="tabs"><a href="#home">홈</a><a href="#plan">일정</a><a href="#stay">숙소</a><a href="#spots">가볼 곳</a><a href="#eat">먹을 것</a><a href="#haul">토벌목록</a><a href="#money">경비</a></div></nav>
+
+<div id="home" class="view on">
+<style>
+#hero{background:var(--red);color:var(--redk)}
+#hero .top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+#hero h1{font-size:clamp(40px,7vw,64px)}
+#hero .sub{font-size:18px;margin:10px 0 0;opacity:.92}
+#dday{font-family:"Black Han Sans",sans-serif;font-size:clamp(40px,7vw,64px);line-height:1}
+#dday small{display:block;font:500 14px "IBM Plex Sans KR",sans-serif;opacity:.85;text-align:end}
+#mapband{padding-top:20px;padding-bottom:20px}
+.map{position:relative;max-width:1100px;margin:0 auto}
+.map svg{display:block;width:100%;height:auto}
+.map .land{fill:light-dark(#efe9e1,#26252a);stroke:light-dark(#ffffff,#131315);stroke-width:2}
+.map .ky{fill:light-dark(#e4dccf,#302e35)}
+.map .rt{fill:none;stroke:var(--red);stroke-width:7;stroke-linecap:round}
+.map .rt.car{stroke-dasharray:1 14}
+.map .pt{fill:var(--red);stroke:var(--bg);stroke-width:6}
+.lb{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+.lb.city{background:var(--bg);border-radius:12px;padding:6px 12px;box-shadow:0 2px 10px rgba(0,0,0,.12);white-space:nowrap}
+.lb.city strong{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:clamp(17px,2.4vw,24px);line-height:1.1}
+.lb.city span{display:block;font-size:13px;color:var(--mut);line-height:1.35}
+.lb.seg{background:var(--sun);color:#3a2a00;font-weight:700;font-size:13px;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.lb.sea{font-size:14px;color:var(--mut);white-space:nowrap}
+.trip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.car{grid-column:1/-1;background:var(--sun);color:#3a2a00;border-radius:14px;padding:12px 18px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;gap:6px 16px;flex-wrap:wrap}
+.fl{background:var(--soft);border-radius:14px;padding:14px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.fl b{font-size:13px;font-weight:500;color:var(--mut);width:100%}
+.fl strong{font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:26px;line-height:1}
+.fl .ar{flex:1;height:2px;background:currentColor;opacity:.4;min-width:24px}
+@media(max-width:640px){.trip{grid-template-columns:1fr}.lb.city span,.lb.seg span,.lb.sea{display:none}.lb.city{padding:3px 9px}}
+</style>
+<header id="hero" class="band">
+ <div class="wrap top">
+  <div>
+   <h1>후쿠오카 4박 5일</h1>
+   <p class="sub">2026.12.16 수 – 12.20 일 · 하카타 → 벳푸 → 우레시노 → 주오구</p>
+  </div>
+  <div id="dday"></div>
+ </div>
+</header>
+<section id="mapband" class="band">
+ <div class="map" id="map"><svg id="mapsvg" viewBox="0 0 1000 701" role="img" aria-label="북규슈 지도 위 여행 루트: 후쿠오카에서 벳푸, 우레시노를 거쳐 다시 후쿠오카"></svg></div>
+</section>
+<section class="band" style="padding-top:0">
+ <div class="wrap trip">
+  <div class="car"><span>렌터카 12/17 10:00 하카타역 하카타구치점 픽업</span><span>12/19 19:00 텐진 다이묘점 반납</span></div>
+  <div class="fl"><b>힘찬 항공 · 가는 편 12/16 수</b><strong>PUS 16:00</strong><span class="ar"></span><strong>FUK 17:05</strong></div>
+  <div class="fl"><b>힘찬 항공 · 오는 편 12/20 일</b><strong>FUK 12:00</strong><span class="ar"></span><strong>PUS 13:10</strong></div>
+ </div>
+</section>
+<style>
+#memSec .mh{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.mchips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.mc{background:var(--soft);border-radius:999px;padding:8px 16px;font-weight:700}
+.mc.me{background:var(--red);color:var(--redk)}
+.mc small{font-weight:500;color:var(--mut)}
+.claim{margin-top:14px;background:var(--soft);border-radius:16px;padding:14px 16px}
+.claim p{margin:0 0 10px;font-weight:700}
+.claim .btn.ghost{background:var(--bg);border:1px solid var(--line)}
+.hm .del{align-self:start}
+.claim .row,#memForm{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#memForm{margin-top:14px}
+#memForm[hidden],.claim[hidden],#haulForm[hidden]{display:none}
+input[type=checkbox]{flex:none;min-height:0;width:22px;height:22px;accent-color:var(--red)}
+.me-l{display:flex;align-items:center;gap:6px;font-size:15px;min-height:44px}
+</style>
+<section class="band" style="padding-top:0" id="memSec"><div class="wrap">
+ <div class="mh"><h2>멤버</h2><button class="btn" id="openMem" type="button" disabled>+ 멤버 추가</button></div>
+ <div id="memChips" class="mchips"><span class="note">불러오는 중…</span></div>
+ <div class="claim" hidden></div>
+ <form id="memForm" hidden><input id="memName" placeholder="이름" maxlength="20" autocomplete="off"><label class="me-l"><input type="checkbox" id="memIsMe"> 나예요 (지금 계정과 연결)</label><button class="btn" type="submit">추가</button><button class="btn ghost" type="button" id="cancelMem">취소</button></form>
+ <p class="note">링크로 들어온 멤버는 자기 계정과 연결돼요. 이름만 먼저 만들어 두면 본인이 들어와서 '○○이에요'를 눌러 연결할 수 있어요.</p>
+</div></section>
+</div>
+
+<style>
+#plan .days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:20px}
+.day{background:var(--soft);border-radius:16px;padding:16px}
+.day.now{outline:3px solid var(--red)}
+.day h3{margin:0;font-size:18px}
+.day .st{font-size:14px;color:var(--mut);margin:2px 0 12px}
+.day ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.day li{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;font-size:15px;line-height:1.4}
+.day li time{font-weight:700;color:var(--red)}
+.day li.k span{font-weight:700}
+.day .empty{font-size:14px;color:var(--mut)}
+@media(max-width:1000px){#plan .days{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#plan .days{grid-template-columns:1fr}}
+</style>
+<section id="plan" class="band view"><div class="wrap">
+ <h2>하루별 일정</h2>
+ <p class="note">엑셀에 적힌 칸만 옮겼어요. 빈 시간대는 아직 정하지 않은 시간이에요. 12월 중순 후쿠오카는 평년 기준 낮 12~13°C, 밤 5~6°C 안팎이에요.</p>
+ <div class="days" id="days"></div>
+</div></section>
+
+<style>
+
+.stays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.sy{background:var(--bg);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.sy .tag{align-self:start;background:var(--red);color:var(--redk);font-weight:700;font-size:14px;border-radius:999px;padding:2px 12px}
+.sy strong{font-size:18px;line-height:1.3}
+.sy .d{font-size:14px;color:var(--mut)}
+.sy address{font-style:normal;font-size:14px;line-height:1.45}
+.sy a{margin-top:auto;font-weight:700;font-size:15px;padding-top:8px;min-height:44px;display:flex;align-items:center}
+@media(max-width:1000px){.stays{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.stays{grid-template-columns:1fr}}
+</style>
+<section id="stay" class="band view"><div class="wrap">
+ <h2>숙소 4곳</h2>
+ <div class="stays" id="stays"></div>
+</div></section>
+
+<style>
+.cands{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:20px}
+.cd{border:1px solid var(--line);border-radius:16px;padding:16px}
+.cd h3{margin:0 0 10px;font-size:17px}
+.cd h3 small{font-weight:500;color:var(--mut);font-size:14px;margin-left:6px}
+.cd ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cd li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:15px}
+.cd li a{font-weight:700;color:var(--ink);text-decoration-color:var(--teal);text-underline-offset:3px}
+.chip{font-size:13px;border-radius:999px;padding:1px 9px;background:var(--soft);color:var(--mut)}
+.food{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.food span{background:var(--red);color:var(--redk);font-weight:700;border-radius:999px;padding:6px 16px}
+.warn{margin-top:16px;border-left:4px solid var(--sun);padding:8px 14px;background:var(--soft);font-size:15px;border-radius:0 10px 10px 0}
+</style>
+<section id="spots" class="band view"><div class="wrap">
+ <h2>가볼 곳 후보</h2>
+ <div class="cands" id="cands"></div>
+ <p class="warn">12/17 텐진·다이묘, 12/18 다자이후 후보는 그날 숙소(벳푸, 우레시노)와 거리가 꽤 있어요. 날짜를 옮길지 나중에 같이 정리해요.</p>
+</div></section>
+
+<style>
+#eat .head{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+#eatStatus{font-size:14px;color:var(--mut);margin:8px 0 0;min-height:1.4em}
+.btn{font:700 15px "IBM Plex Sans KR",sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--red);color:var(--redk);cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,.like:focus-visible,.xs:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+#addFood{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#addFood[hidden],#shopForm[hidden]{display:none}
+input{font:16px "IBM Plex Sans KR",sans-serif;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);flex:1 1 180px}
+input:focus-visible{outline:2px solid var(--teal)}
+#rank{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:10px}
+.rk{display:grid;grid-template-columns:3.2rem minmax(0,1fr) auto;gap:6px 14px;align-items:center;background:var(--soft);border-radius:16px;padding:14px 16px}
+.rk .no{font-family:"Black Han Sans",sans-serif;font-size:34px;line-height:1;color:var(--mut);text-align:center}
+.rk.top .no{color:var(--red)}
+.rk.top:first-child{background:var(--red);color:var(--redk)}
+.rk.top:first-child .no,.rk.top:first-child .who,.rk.top:first-child .sh a{color:var(--redk)}
+.rk.top:first-child .bar i{background:var(--redk)}
+.rk.top:first-child .like{background:var(--redk);color:var(--red)}
+.rk h3{margin:0;font-size:19px;line-height:1.25}
+.bar{height:8px;border-radius:4px;background:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));margin:8px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:4px}
+.who{font-size:13px;color:var(--mut);min-height:1.2em}
+.like{min-width:64px;min-height:48px;border-radius:14px;border:2px solid var(--red);background:var(--bg);color:var(--red);font:700 16px "IBM Plex Sans KR",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+.like.on{background:var(--red);color:var(--redk)}
+.like svg{width:18px;height:18px}
+.sh{grid-column:2/4;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sh a,.sh span.s{font-size:14px;font-weight:700;border-radius:999px;padding:4px 12px;background:var(--bg);color:var(--ink);text-decoration:none;border:1px solid var(--line)}
+.rk.top:first-child .sh a{background:rgba(255,255,255,.16);border-color:transparent}
+.sh small{font-weight:500;color:var(--mut)}
+.rk.top:first-child .sh small{color:inherit;opacity:.85}
+.xs{min-height:32px;padding:0 12px;border-radius:999px;border:1px dashed currentColor;background:none;color:inherit;font:500 13px "IBM Plex Sans KR",sans-serif;cursor:pointer;opacity:.8}
+.del{border:0;background:none;color:inherit;opacity:.55;cursor:pointer;font-size:13px;min-height:32px;padding:0 6px}
+#shopForm{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--bg);border-top:3px solid var(--red);padding:18px max(5vw,16px) calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.18)}
+#shopForm .in{max-width:720px;margin:0 auto;display:grid;gap:10px}
+#shopForm h3{margin:0;font-size:18px}
+#shopForm .row{display:flex;gap:8px;flex-wrap:wrap}
+.empty{background:var(--soft);border-radius:16px;padding:24px;text-align:center;color:var(--mut)}
+@media(max-width:520px){.rk{grid-template-columns:2.4rem minmax(0,1fr) auto}.rk .no{font-size:26px}.sh{grid-column:1/-1}}
+</style>
+<section id="eat" class="band view"><div class="wrap">
+ <div class="head">
+  <div><h2>먹을 것 랭킹</h2><p id="eatStatus">불러오는 중…</p></div>
+  <button class="btn" id="openAdd" type="button" disabled>+ 먹을 것 추가</button>
+ </div>
+ <form id="addFood" hidden><input id="foodName" placeholder="예: 우동, 명란, 스시" maxlength="30" autocomplete="off"><button class="btn" type="submit">추가</button><button class="btn ghost" type="button" id="cancelAdd">취소</button></form>
+ <ol id="rank"></ol>
+ <p class="note">좋아요 수로 순위가 매겨져요. 하트를 다시 누르면 취소돼요. 가게는 음식마다 여러 곳 붙일 수 있어요.</p>
+</div></section>
+<form id="shopForm" hidden><div class="in">
+ <h3 id="shopTitle">가게 추가</h3>
+ <div class="row"><input id="shopName" placeholder="가게 이름 (예: 이치란 본점)" maxlength="40" autocomplete="off" required><input id="shopArea" placeholder="지역 (예: 나카스)" maxlength="20" autocomplete="off"></div>
+ <input id="shopUrl" placeholder="링크 (선택, https://…)" maxlength="300" autocomplete="off" inputmode="url">
+ <div class="row"><button class="btn" type="submit">저장</button><button class="btn ghost" type="button" id="cancelShop">취소</button></div>
+</div></form>
+
+<style>
+.haul{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;margin-top:20px}
+.hm{border-radius:16px;padding:18px;background:var(--soft);color:var(--ink);display:flex;flex-direction:column;gap:12px}
+.hm.me{background:var(--red);color:var(--redk)}
+.hm h3{margin:0;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:26px;line-height:1}
+.hm h3 small{font:700 13px "IBM Plex Sans KR",sans-serif;margin-left:6px;opacity:.85}
+.hm ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hm li{background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 8px 6px 6px;display:flex;align-items:center;gap:10px;font-weight:700}
+.hm.me li{background:rgba(255,255,255,.18);color:var(--redk)}
+.hm li span{flex:1}
+.hm li small{display:block;font-weight:500;font-size:13px;opacity:.8}
+.hm li.done span{text-decoration:line-through;opacity:.6}
+.hm li.none{background:none;font-weight:500;opacity:.7;padding:0}
+.ck{flex:none;width:36px;height:36px;border-radius:10px;border:2px solid currentColor;background:none;color:inherit;font:700 18px sans-serif;cursor:pointer;opacity:.85}
+.hm .xs{align-self:start}
+button.hm.add{background:none;border:2px dashed var(--line);color:var(--mut);font:700 16px "IBM Plex Sans KR",sans-serif;min-height:120px;cursor:pointer;align-items:center;justify-content:center}
+#haulForm{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--bg);border-top:3px solid var(--red);padding:18px max(5vw,16px) calc(18px + env(safe-area-inset-bottom,0px));box-shadow:0 -10px 30px rgba(0,0,0,.18)}
+#haulForm .in{max-width:720px;margin:0 auto;display:grid;gap:10px}
+#haulForm h3{margin:0;font-size:18px}
+#haulForm .row{display:flex;gap:8px;flex-wrap:wrap}
+select{font:16px "IBM Plex Sans KR",sans-serif;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+</style>
+<section id="haul" class="band view"><div class="wrap">
+ <h2>토벌목록</h2>
+ <p class="note">멤버별로 사 오려는 물건이에요. 산 물건은 네모를 눌러 체크해요.</p>
+ <div class="claim" hidden></div>
+ <div class="haul" id="haulList"><p class="note">불러오는 중…</p></div>
+</div></section>
+<form id="haulForm" hidden><div class="in">
+ <h3>토벌 항목 추가</h3>
+ <div class="row"><select id="haulWho" aria-label="누구 목록"></select><input id="haulName" placeholder="물건 (예: 치이카와 인형)" maxlength="40" autocomplete="off" required></div>
+ <input id="haulMemo" placeholder="메모 (선택, 예: 하카타 한큐 8층)" maxlength="60" autocomplete="off">
+ <div class="row"><button class="btn" type="submit">저장</button><button class="btn ghost" type="button" id="cancelHaul">취소</button></div>
+</div></form>
+
+<style>
+
+.sum{display:flex;flex-wrap:wrap;gap:12px 40px;margin-top:16px}
+.sum div{font-size:14px;color:var(--mut)}
+.sum strong{display:block;font-family:"Black Han Sans",sans-serif;font-weight:400;font-size:32px;color:var(--ink);line-height:1.1}
+table{width:100%;border-collapse:collapse;margin-top:20px;background:var(--bg);border-radius:14px;overflow:hidden}
+th,td{text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px}
+th{font-size:14px;color:var(--mut);font-weight:500}
+td.n{text-align:end;font-variant-numeric:tabular-nums}
+.pill{font-size:13px;border-radius:999px;padding:2px 10px;background:light-dark(#fde8e4,#3a1d18);color:var(--red);font-weight:700;white-space:nowrap}
+.pill.ok{background:light-dark(#dff4f1,#12302c);color:var(--teal)}
+.blank{color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:calc(8em + 12px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<section id="money" class="band view"><div class="wrap">
+ <h2>경비 정산</h2>
+ <div class="sum" id="sum"></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>항목</th><th>분류</th><th>결제자</th><th>금액</th><th>분담</th><th>1인 부담</th><th>상태</th></tr></thead><tbody id="cost"></tbody></table></div>
+ <p class="note">금액과 결제자는 아직 비어 있어요. 알려주시면 채워서 1인 부담금까지 계산해 둘게요.</p>
+</div></section>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const gmap=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+
+const DAYS=[
+ {d:'2026-12-16',t:'12/16 수 · 하카타',st:'더 라이블리 하카타',items:[['13:00','2반 인국공 집합'],['16:00','후쿠오카 공항 도착',1],['17:00','입국 처리 후 체크인 (공항에서 12분)'],['22:00','숙소 복귀'],['23:00','휴식']]},
+ {d:'2026-12-17',t:'12/17 목 · 벳푸',st:'해자 호텔 하지메',items:[['10:00','렌터카 픽업 · 하카타역 하카타구치점 혼다 피트 렌트',1]]},
+ {d:'2026-12-18',t:'12/18 금 · 우레시노',st:'우레시노 온센 쿠자쿠',items:[['08:00','조식'],['10:00','퇴실'],['13:00','숙소 도착'],['14:00','시이바 노유 대욕장',1]]},
+ {d:'2026-12-19',t:'12/19 토 · 하카타',st:'주오구 에어비앤비',items:[['08:00','조식'],['10:00','퇴실'],['19:00','렌터카 반납 · 텐진 다이묘점',1]]},
+ {d:'2026-12-20',t:'12/20 일 · 귀국',st:'체크아웃',items:[['07:00','기상, 짐 정리'],['08:00','아침 식사'],['09:00','체크아웃 준비'],['10:00','체크아웃 (가안)'],['11:00','공항 (힘찬)'],['12:00','후쿠오카 출발',1]]}
+];
+const STAYS=[
+ ['퍼숙','더 라이블리 후쿠오카 하카타','12/16 수 1박','5-2-18 Nakasu Hakata-ku'],
+ ['세숙','해자 호텔 하지메','12/17 목 1박','3-14-8 Kitahama'],
+ ['떠숙','우레시노 온센 쿠자쿠','12/18 금 1박','Ureshino Ko-310-3 Ureshinomachi Oaza 843-0304'],
+ ['막숙','주오구 에어비앤비','12/19 토 1박','2-chōme-16-23 Haruyoshi レジデンスリブラ, Chuo Ward, Fukuoka 810-0003']
+];
+const SPOTS=[
+ ['12/16','하카타','캐널시티','쇼핑','Canal City Hakata'],
+ ['12/16','나카스','나카스 거리','야경','Nakasu Fukuoka'],
+ ['12/17','텐진','텐진 지하상가','쇼핑','Tenjin Underground Shopping Center'],
+ ['12/17','텐진','후쿠오카 파르코','쇼핑','Fukuoka Parco'],
+ ['12/17','다이묘','다이묘 거리','산책','Daimyo Fukuoka'],
+ ['12/18','다자이후','다자이후 텐만구','관광','Dazaifu Tenmangu'],
+ ['12/18','다자이후','규슈국립박물관','관광','Kyushu National Museum'],
+ ['12/19','오호리','오호리공원','산책','Ohori Park'],
+ ['12/19','오호리','마이즈루공원','산책','Maizuru Park Fukuoka'],
+ ['12/19','모모치','모모치 해변','관광','Momochi Seaside Park'],
+ ['12/19','모모치','후쿠오카 타워','야경','Fukuoka Tower'],
+ ['12/19','텐진','원후쿠오카빌딩 (텐진역 지하 연결)','쇼핑','ONE FUKUOKA BLDG. Tenjin'],
+ ['12/20','공항','후쿠오카 공항','교통','Fukuoka Airport']
+];
+const COSTS=[
+ ['12/16','왕복 항공권','항공','',null,'KRW',null,'미정산'],
+ ['12/16','4박 숙박비','숙소','',null,'KRW',null,'미정산'],
+ ['12/16','저녁','식비','',null,'JPY',null,'미정산'],
+ ['12/17','점심','식비','',null,'JPY',null,'미정산'],
+ ['12/18','근교 이동','교통','',null,'JPY',null,'미정산'],
+ ['12/19','입장료','관광','',null,'JPY',null,'미정산']
+];
+
+const now=new Date();
+const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+const toD=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const diff=Math.round((toD('2026-12-16')-toD(today))/864e5);
+const dd=document.getElementById('dday');
+if(diff>0)dd.innerHTML=`D-${diff}<small>출발까지</small>`;
+else if(today<='2026-12-20')dd.innerHTML=`${1-diff}일차<small>여행 중</small>`;
+else dd.innerHTML=`다녀옴<small>여행 끝</small>`;
+
+document.getElementById('days').innerHTML=DAYS.map(x=>`<article class="day${x.d===today?' now':''}"><h3>${esc(x.t)}</h3><p class="st">${esc(x.st)}</p><ol>${x.items.map(([t,s,k])=>`<li class="${k?'k':''}"><time>${esc(t)}</time><span>${esc(s)}</span></li>`).join('')}</ol></article>`).join('');
+
+document.getElementById('stays').innerHTML=STAYS.map(([g,n,d,a])=>`<div class="sy"><span class="tag">${esc(g)}</span><strong>${esc(n)}</strong><span class="d">${esc(d)}</span><address>${esc(a)}</address><a href="${gmap(n+' '+a)}" target="_blank" rel="noopener">지도 열기</a></div>`).join('');
+
+const by={};SPOTS.forEach(s=>(by[s[0]]??=[]).push(s));
+const wk={'12/16':'수','12/17':'목','12/18':'금','12/19':'토','12/20':'일'};
+document.getElementById('cands').innerHTML=Object.keys(by).map(k=>`<div class="cd"><h3>${esc(k)}<small>${esc(wk[k]||'')}</small></h3><ul>${by[k].map(([,a,n,c,q])=>`<li><a href="${gmap(q)}" target="_blank" rel="noopener">${esc(n)}</a><span class="chip">${esc(a)}</span><span class="chip">${esc(c)}</span></li>`).join('')}</ul></div>`).join('');
+
+const MAP=[[41,"M236,283L276,277L284,282L292,276L309,280L320,277L347,296L360,298L367,305L366,311L375,309L377,302L395,291L401,289L409,294L409,333L400,333L396,340L389,338L392,346L381,350L385,355L380,358L379,365L376,365L373,354L367,370L362,372L359,367L357,375L352,374L354,384L341,391L346,400L347,417L323,414L322,408L309,391L309,395L298,392L304,397L301,406L276,428L266,423L268,430L263,433L269,431L270,434L267,436L272,436L274,444L282,453L290,478L300,485L300,491L254,485L250,480L241,477L233,466L227,467L222,455L203,444L201,438L197,437L198,430L208,426L204,407L185,410L161,399L157,388L160,375L141,355L147,337L152,334L160,341L160,345L162,344L160,347L168,356L173,354L165,346L167,346L172,339L165,335L172,335L171,325L178,320L179,306L163,305L166,300L149,287L157,286L153,280L157,274L164,277L164,281L168,284L167,291L175,287L172,278L169,281L166,278L170,277L165,261L175,266L169,259L175,260L171,245L181,253L181,262L184,259L183,252L187,253L188,248L195,251L199,247L200,253L209,256L213,265L208,267L202,277L208,281L211,275L214,278L210,283L213,287L231,290L238,286L236,283Z",[256,369]],[43,"M609,400L624,416L629,440L643,452L647,470L654,476L654,482L660,484L654,492L657,519L682,543L660,546L650,565L653,569L650,580L631,594L629,610L618,608L609,622L610,637L606,646L586,645L582,657L575,660L578,672L572,674L571,684L576,706L584,718L592,719L596,733L594,740L601,743L607,752L601,764L596,771L586,769L587,777L583,784L370,784L374,783L372,778L379,775L379,768L382,767L384,773L384,765L387,769L393,765L387,763L384,752L390,752L390,745L398,741L392,739L393,736L413,713L422,708L419,699L420,691L413,690L411,683L419,679L415,677L415,676L422,677L409,670L410,667L416,663L418,665L431,645L434,642L437,645L443,638L437,632L445,630L449,634L452,627L449,622L429,630L411,629L400,635L382,637L383,633L379,630L383,626L409,613L419,599L434,593L434,579L431,572L428,572L431,571L430,567L436,560L427,546L423,545L425,540L404,536L404,523L388,514L383,515L383,508L380,512L377,510L372,476L368,477L367,473L398,473L402,469L395,453L407,448L411,441L419,438L418,432L424,427L451,429L454,410L458,404L462,412L476,411L490,423L513,432L515,436L530,439L534,448L541,453L551,453L558,465L565,465L573,457L575,448L573,445L577,438L561,416L566,399L574,401L582,394L589,394L609,400ZM369,662L363,659L367,647L360,645L366,634L370,638L369,632L372,634L376,629L382,634L376,641L382,644L377,652L380,658L369,662ZM394,649L393,643L389,644L391,640L387,638L399,637L400,642L394,649ZM384,664L383,651L387,645L392,651L384,664ZM347,718L345,713L337,723L330,724L314,718L311,727L305,728L309,724L308,719L303,714L302,717L297,709L299,713L295,714L291,727L300,725L301,736L297,740L294,753L287,759L282,757L285,747L280,751L279,749L278,758L273,756L272,764L280,763L279,768L274,771L271,767L261,778L261,782L256,784L214,784L221,770L228,764L233,763L235,774L234,764L242,762L240,767L245,773L245,765L248,763L238,757L235,762L232,757L222,761L222,755L220,756L216,751L216,739L221,733L220,729L225,721L226,711L240,685L235,672L228,669L231,666L236,666L238,669L235,668L236,672L239,676L265,661L288,661L290,665L292,666L290,682L296,692L292,696L293,702L313,690L324,687L333,674L339,672L341,675L348,669L353,674L356,671L355,675L358,675L359,681L368,671L372,674L375,670L381,672L383,668L372,699L365,707L370,709L366,713L363,711L366,716L363,724L359,724L355,729L350,727L346,731L343,724L347,718ZM332,745L336,743L327,740L331,739L332,735L341,740L340,744L332,745ZM328,762L335,756L338,757L338,750L343,743L353,743L343,758L328,762Z",[537,586]],[42,"M12,-82L5,-80L13,-81L12,-79L15,-76L14,-74L5,-78L9,-73L10,-67L4,-70L7,-66L1,-60L2,-65L-2,-62L-4,-66L-5,-64L-4,-72L1,-70L-3,-73L0,-75L-3,-77L3,-78L-0,-83L12,-82ZM-5,-68L-6,-66L-10,-64L-8,-67L-11,-65L-9,-69L-12,-67L-12,-72L-17,-71L-17,-74L-20,-71L-18,-77L-11,-73L-9,-77L-9,-72L-5,-68ZM-48,26L-48,15L-51,19L-58,13L-63,19L-51,-75L-43,-71L-44,-59L-33,-67L-34,-61L-31,-62L-31,-58L-29,-64L-24,-64L-24,-56L-21,-52L-21,-64L-26,-66L-29,-70L-29,-73L-22,-67L-19,-70L-19,-62L-14,-65L-17,-60L-18,-55L-16,-52L-14,-57L-14,-55L-11,-52L-12,-61L-6,-61L-6,-58L-1,-61L-2,-56L1,-53L-7,-52L-9,-46L-12,-46L-9,-45L-11,-34L-9,-31L-15,-27L-18,-30L-18,-18L-22,-21L-23,-16L-19,-15L-21,-11L-19,-10L-19,-4L-24,-6L-23,2L-26,2L-24,8L-33,10L-31,14L-39,20L-40,15L-42,22L-48,26ZM1,-52L-1,-56L3,-62L7,-63L9,-59L8,-63L15,-62L8,-53L1,-52ZM126,183L118,180L119,175L113,174L117,167L115,168L111,161L106,170L102,164L105,160L101,158L103,155L116,161L112,153L105,153L107,149L104,144L109,144L103,142L107,139L112,146L113,142L117,142L111,136L111,129L117,121L122,122L119,121L121,118L129,124L145,127L142,140L136,141L155,149L153,153L145,151L140,154L154,160L151,169L133,170L126,183ZM68,280L61,274L56,276L59,280L51,279L68,265L71,264L70,272L72,273L74,268L80,270L78,275L68,280ZM136,306L127,301L136,298L134,294L141,286L138,281L145,284L144,293L152,297L142,296L140,303L137,301L136,306ZM29,328L16,326L25,304L24,296L29,292L29,328ZM158,330L156,323L159,323L160,308L154,304L165,307L168,317L169,315L175,318L171,323L168,321L168,325L162,324L158,330ZM8,404L-1,399L3,395L0,391L2,389L5,397L17,400L19,393L11,389L11,381L20,376L25,382L24,376L27,379L29,377L21,372L18,365L19,360L26,359L25,355L33,354L28,345L32,338L30,331L51,328L55,317L59,319L56,327L60,328L62,323L60,318L65,321L69,317L66,313L59,315L58,313L61,311L58,310L70,306L73,317L70,322L75,326L67,331L67,338L56,338L62,346L61,349L52,351L56,355L53,356L46,357L53,363L52,367L29,396L8,404ZM95,325L106,322L111,310L115,316L112,316L109,325L113,329L119,325L118,330L126,331L136,323L145,328L146,321L152,322L152,334L147,337L141,355L160,375L157,388L161,399L185,410L204,407L208,426L198,430L197,437L201,438L203,444L218,451L224,464L234,467L245,480L250,480L254,485L294,492L293,503L287,510L281,510L277,516L262,521L255,529L256,532L265,526L272,535L268,540L273,536L288,540L307,526L325,524L341,534L354,566L351,572L353,582L343,595L347,600L345,608L328,618L313,618L316,620L313,625L307,628L304,634L296,638L289,635L292,639L282,643L284,637L282,631L269,623L268,603L273,607L279,601L283,601L283,598L293,590L295,576L288,572L291,565L286,559L273,559L267,562L253,559L232,574L223,573L221,576L217,572L210,572L206,573L209,581L201,591L200,589L198,595L194,593L194,600L187,615L180,621L168,623L166,633L148,647L149,651L143,647L134,652L133,648L137,643L138,647L139,643L147,638L156,619L161,617L162,605L156,607L153,601L156,602L165,595L162,600L168,603L167,599L170,599L170,596L176,589L175,587L179,582L179,577L171,590L169,587L162,590L165,580L157,580L160,574L152,571L156,567L143,557L146,549L137,548L133,555L126,543L121,544L104,503L101,502L100,508L98,505L98,501L100,501L99,496L95,494L98,495L95,483L101,477L102,480L104,480L104,475L107,474L102,460L106,458L109,448L113,449L107,446L113,442L107,443L113,439L112,434L120,437L123,442L124,438L128,442L125,445L130,443L133,449L130,455L137,450L142,454L132,467L134,479L143,475L138,473L142,466L150,472L155,471L160,476L159,481L162,481L163,486L157,490L161,497L158,509L154,506L155,500L153,502L154,493L150,496L150,508L153,510L149,512L151,516L157,512L158,518L155,524L152,522L151,529L153,527L155,531L160,531L171,544L173,532L178,539L183,523L187,529L188,524L201,533L207,531L209,538L215,536L217,542L225,541L227,538L212,527L214,520L207,518L209,514L200,506L199,487L207,480L205,469L197,461L180,448L174,449L170,455L168,452L166,458L162,459L163,451L168,450L155,447L157,443L153,440L143,442L144,433L140,441L148,449L143,451L143,454L140,447L135,449L134,445L138,443L136,440L134,442L131,434L139,433L135,424L141,428L140,422L146,422L141,420L143,415L150,416L139,414L135,420L131,418L131,423L128,418L130,408L121,407L124,423L120,423L124,427L110,426L109,433L106,420L114,422L120,416L114,414L111,405L110,405L109,408L103,403L99,406L106,398L102,394L103,389L99,382L99,392L95,397L92,393L93,385L91,391L86,390L91,382L85,388L85,385L81,388L81,385L74,383L70,385L72,381L70,379L75,380L74,373L71,373L74,372L75,366L77,366L76,363L79,359L79,365L83,360L80,355L88,346L91,347L94,346L89,345L81,348L73,341L73,337L78,337L78,325L75,319L85,317L84,322L92,319L95,325ZM-69,474L-64,471L-58,474L-61,475L-59,487L-69,492L-69,474ZM87,465L81,460L87,451L89,452L89,448L98,449L93,453L97,452L95,459L87,465ZM-40,478L-38,475L-43,473L-36,465L-35,469L-31,466L-33,474L-40,478ZM88,509L84,502L85,496L94,501L92,508L88,509Z",[128,481]],[40,"M451,99L459,88L465,87L478,92L481,90L482,94L484,84L489,84L486,89L489,91L483,94L491,92L492,89L502,91L506,94L502,98L506,97L505,102L484,112L480,108L479,113L490,114L501,107L500,114L507,102L508,95L519,91L517,97L524,96L516,101L525,97L529,101L523,103L522,105L530,102L532,105L529,105L527,107L531,108L545,100L550,88L556,84L556,78L565,79L569,74L576,77L576,85L569,93L574,95L571,101L565,103L565,106L570,107L569,114L566,109L563,117L568,117L566,123L564,122L561,130L555,128L554,132L557,141L569,138L570,142L568,140L569,144L564,146L563,151L568,146L570,151L566,155L573,154L575,158L569,162L570,165L572,168L574,165L574,173L583,189L588,190L586,191L601,217L608,220L608,214L614,217L613,214L613,214L633,220L628,232L634,243L634,249L626,256L630,265L611,267L579,261L560,266L543,277L543,286L533,290L529,318L522,319L521,325L512,333L519,340L523,354L518,360L523,364L510,368L509,377L520,380L512,387L530,397L525,405L527,411L518,429L507,431L506,427L490,423L476,411L462,412L458,404L454,410L451,429L424,427L418,432L419,438L411,441L407,448L395,453L402,469L398,473L361,474L369,470L364,468L372,460L368,460L370,453L365,438L358,435L361,430L352,425L353,417L347,417L346,400L341,391L354,384L352,374L357,375L359,367L362,372L367,370L373,354L376,365L379,365L380,358L385,355L381,350L392,346L389,338L396,340L400,333L409,333L409,294L401,289L395,291L377,302L375,309L366,311L367,305L360,298L347,296L320,277L309,280L292,276L284,282L276,277L240,282L237,281L239,270L254,266L258,262L266,265L270,259L267,258L277,253L281,243L273,248L267,245L264,249L270,240L265,237L258,242L255,234L261,232L261,228L266,231L274,229L279,224L278,215L293,210L296,199L305,206L301,212L304,220L318,222L315,230L318,234L328,234L331,228L345,229L353,225L357,229L359,228L356,227L358,223L362,227L360,223L365,222L362,219L367,219L363,217L364,209L367,211L366,209L369,208L363,205L374,201L370,196L372,191L351,200L347,209L326,201L324,191L329,191L335,202L360,192L369,178L378,175L385,164L385,151L382,148L379,151L377,138L384,140L387,137L388,121L395,123L402,120L406,115L405,107L419,107L420,111L426,112L443,109L454,104L451,99ZM515,87L494,89L492,84L511,83L515,87ZM365,106L365,99L378,97L372,108L365,106Z",[394,273]],[44,"M786,177L799,169L811,173L798,179L786,177ZM749,192L762,191L764,196L767,196L766,192L771,189L785,198L788,193L793,197L792,201L798,199L804,211L807,210L811,222L820,232L824,243L826,251L820,270L822,273L823,270L823,283L822,280L819,284L811,306L796,305L801,302L795,300L785,301L788,303L785,305L793,316L791,319L775,321L773,331L759,330L754,323L741,326L740,338L745,364L772,373L787,362L785,365L796,362L801,367L799,361L802,360L805,365L803,359L807,359L807,364L812,361L815,364L814,367L817,365L822,369L821,371L825,370L826,374L830,375L829,370L835,373L837,370L835,375L864,369L870,372L868,368L880,364L876,374L869,377L871,382L866,390L868,391L856,399L852,410L854,409L854,413L844,422L855,423L860,427L868,420L874,424L879,419L884,423L877,430L871,431L868,437L863,438L868,440L866,443L883,441L883,447L889,447L887,445L891,439L889,437L893,435L894,445L902,444L904,449L910,446L909,437L914,435L912,441L919,450L906,455L889,453L887,463L880,470L882,474L880,478L879,472L876,478L878,483L888,486L887,489L892,494L896,491L899,497L900,491L902,494L905,489L904,497L907,500L915,492L912,500L915,502L925,499L925,494L938,496L943,502L932,499L929,505L923,501L917,506L917,513L912,507L906,506L909,521L912,516L919,520L908,531L904,530L905,533L900,538L896,534L899,540L894,542L899,542L901,549L901,541L907,547L909,544L905,539L908,538L916,542L916,545L904,555L904,560L898,554L892,563L886,557L886,563L882,560L880,563L877,562L879,556L876,555L874,561L878,571L870,561L868,568L872,571L869,577L874,578L874,579L870,582L861,583L860,579L865,548L857,549L853,545L842,548L840,543L834,541L823,543L820,557L813,569L799,571L773,567L764,576L746,570L744,564L747,557L733,542L720,545L714,552L693,555L686,543L663,527L663,523L660,524L654,492L660,484L654,482L654,476L647,470L643,452L629,440L624,416L603,397L582,394L574,401L566,399L561,416L577,438L573,445L575,448L573,457L565,465L558,465L551,453L541,453L534,448L530,439L515,436L514,433L521,426L530,397L512,387L520,380L509,377L510,368L523,364L518,360L523,354L519,340L512,333L521,325L522,319L529,318L533,290L543,286L543,277L560,266L579,261L611,267L630,265L626,256L634,249L634,243L628,232L633,220L637,220L641,220L642,225L648,226L653,222L661,232L668,236L717,238L715,230L728,219L731,222L734,210L743,204L741,198L751,197L749,192ZM886,482L883,480L887,475L886,469L894,468L888,476L894,476L886,482Z",[692,385]],[35,"M837,-83L837,-76L855,-63L856,-66L873,-65L875,-73L879,-70L886,-77L899,-65L908,-83L947,-83L951,-73L957,-75L957,-58L962,-56L960,-50L964,-45L964,-36L972,-35L973,-31L984,-32L981,-22L998,-25L994,-19L993,-15L996,-15L993,-15L999,-8L999,1L994,10L990,8L983,12L986,36L990,42L987,61L977,78L954,82L959,110L968,121L963,131L954,131L953,120L955,113L940,106L939,101L929,99L933,98L934,93L922,102L907,91L903,96L901,95L901,85L892,84L889,78L888,81L885,75L866,67L867,59L856,57L851,64L843,67L852,72L848,75L843,71L831,72L831,69L839,68L839,64L854,50L846,44L839,49L845,42L842,41L844,37L825,42L824,39L830,35L828,33L813,37L809,42L803,39L802,44L792,46L788,43L779,53L776,51L777,47L774,44L762,59L758,61L755,59L755,63L749,59L745,60L746,54L733,46L730,51L734,57L728,60L724,58L728,67L724,64L719,69L715,66L718,59L713,56L705,68L705,63L712,52L705,52L708,44L701,42L702,49L696,50L701,53L699,59L689,69L691,76L674,83L661,94L655,92L656,88L649,92L654,86L651,82L645,89L641,85L630,90L623,81L627,77L625,74L629,72L625,73L627,64L623,66L619,64L621,61L615,61L615,65L601,46L585,44L582,38L573,51L576,54L573,57L570,55L571,61L566,67L543,84L542,97L536,97L538,93L534,94L532,87L525,84L526,81L532,85L538,81L539,86L541,82L538,80L536,81L540,70L537,65L539,52L536,52L538,38L534,33L530,35L521,17L523,6L535,4L533,-2L543,-8L545,-15L545,-25L540,-27L542,-37L523,-57L533,-69L531,-75L533,-83L542,-83L543,-79L546,-83L837,-83ZM820,52L822,46L828,48L832,42L838,42L824,53L820,52ZM817,66L807,59L811,59L813,48L815,49L814,61L821,69L817,70L817,66ZM773,62L760,64L770,52L776,56L773,62ZM857,89L847,87L847,82L852,79L852,85L856,80L861,82L861,75L859,76L864,66L871,74L865,77L866,82L857,89ZM985,120L983,111L975,106L973,94L978,89L978,81L984,83L987,76L992,79L994,75L1005,83L1012,80L1017,95L1021,97L1024,94L1023,100L1027,102L1037,99L1035,96L1041,91L1053,91L1052,86L1057,82L1069,85L1069,90L1059,93L1054,99L1050,96L1042,99L1038,105L1042,119L1033,116L1026,121L1030,110L1016,105L1014,107L1012,102L1006,107L1006,113L1010,115L992,113L985,120ZM929,150L923,147L932,145L934,137L940,133L938,120L954,132L943,135L939,143L929,150ZM1002,157L995,151L988,152L982,143L973,146L973,142L990,138L1002,152L1008,152L1002,157ZM897,156L895,153L900,152L902,145L911,153L897,156Z",null],[38,"M1068,447L1069,459L1065,454L1062,456L1062,453L1055,451L1056,458L1053,460L1056,463L1052,463L1050,469L1044,465L1050,463L1053,456L1051,451L1057,445L1056,448L1060,447L1063,453L1068,447ZM1068,419L1067,414L1060,410L1063,411L1062,405L1068,402L1068,419ZM1068,399L1068,395L1065,398L1059,388L1054,390L1059,386L1069,391L1068,399ZM1069,347L1062,343L1058,349L1041,341L1046,333L1055,333L1055,329L1058,327L1054,326L1058,317L1046,325L1048,321L1044,316L1050,310L1049,304L1045,303L1051,297L1053,300L1057,291L1046,292L1054,290L1058,284L1047,285L1049,281L1052,282L1048,278L1043,285L1036,273L1031,275L1034,280L1025,279L1023,288L1017,279L1010,290L977,304L967,313L966,320L958,324L949,325L949,320L954,321L952,319L955,315L952,313L940,318L930,324L931,327L922,332L919,333L918,332L955,301L960,308L961,301L967,307L970,305L972,301L965,296L968,293L974,298L974,290L982,291L982,286L991,291L991,285L997,282L1003,289L1005,282L1003,279L1009,279L1058,250L1069,234L1069,347Z",null],[46,"M298,783L300,767L305,767L303,764L311,760L316,765L316,771L305,779L307,783L303,779L298,783Z",[305,775]],[45,"M746,570L764,576L773,567L799,571L813,569L820,557L823,543L834,541L840,543L842,548L853,545L857,549L865,548L860,567L861,583L870,582L874,579L874,579L870,584L865,585L867,592L862,590L862,601L858,602L854,596L851,597L850,603L842,607L841,614L837,609L832,615L834,618L832,622L828,621L830,625L835,622L835,625L829,639L813,645L808,653L804,662L805,677L807,675L810,678L810,674L815,673L814,680L820,684L808,693L802,692L803,688L796,688L793,698L795,703L790,706L793,708L798,702L797,707L800,707L801,700L803,710L795,711L800,710L802,713L805,711L806,713L790,719L786,730L788,734L783,738L785,746L780,747L773,761L767,784L583,784L587,777L586,769L596,771L607,752L601,743L594,740L596,733L592,719L584,718L576,706L571,684L572,674L578,672L575,662L582,657L586,645L606,646L610,637L609,622L618,608L629,610L631,594L650,580L653,569L650,565L657,550L664,545L686,543L689,553L695,556L714,552L720,545L733,542L747,557L744,564L746,570Z",[690,667]]];
+const SV='http://www.w3.org/2000/svg';
+const svg=document.getElementById('mapsvg'),mapEl=document.getElementById('map');
+const KY=[40,41,42,43,44,45,46];
+svg.innerHTML=MAP.map(([i,d])=>`<path class="land${KY.includes(i)?' ky':''}" d="${d}"/>`).join('');
+// 위치: 지도 좌표(viewBox 1000x701)
+const FUK=[364,231],BEP=[741,357],URE=[245,432];
+const LEGS=[[FUK,BEP,['12/17',' 목 · 차량'],-1],[BEP,URE,['12/18',' 금 · 차량'],1],[URE,FUK,['12/19',' 토 · 차량'],1]];
+const curve=([x1,y1],[x2,y2],s)=>{const mx=(x1+x2)/2,my=(y1+y2)/2,dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),o=l*.18*s;const cx=mx-dy/l*o,cy=my+dx/l*o;return{d:`M${x1},${y1}Q${cx},${cy} ${x2},${y2}`,m:[(x1+2*cx+x2)/4,(y1+2*cy+y2)/4]}};
+let g='';const labels=[];
+LEGS.forEach(([a,b,t,s])=>{const c=curve(a,b,s);g+=`<path class="rt" d="${c.d}"/>`;labels.push(['seg',c.m,t])});
+g+=[FUK,BEP,URE].map(([x,y])=>`<circle class="pt" cx="${x}" cy="${y}" r="16"/>`).join('');
+svg.insertAdjacentHTML('beforeend',g);
+labels.push(['city',[FUK[0]-20,FUK[1]-78],'후쿠오카','12/16 하카타 · 12/19 주오구 · 12/20 공항']);
+labels.push(['city',[BEP[0]+20,BEP[1]-74],'벳푸','12/17 해자 호텔 하지메']);
+labels.push(['city',[URE[0]+10,URE[1]+78],'우레시노','12/18 온센 쿠자쿠']);
+labels.push(['sea',[150,120],'현해탄']);
+labels.push(['sea',[600,620],'구마모토 · 미야자키 방면']);
+mapEl.insertAdjacentHTML('beforeend',labels.map(([k,[x,y],t,s])=>`<div class="lb ${k}" style="left:${x/10}%;top:${y/7.01}%">${k==='city'?`<strong>${esc(t)}</strong><span>${esc(s)}</span>`:k==='seg'?`${esc(t[0])}<span>${esc(t[1])}</span>`:esc(t)}</div>`).join(''));
+
+const views=['home','plan','stay','spots','eat','haul','money'];
+const show=()=>{const v=views.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ views.forEach(id=>document.getElementById(id).classList.toggle('on',id===v));
+ document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));
+ window.scrollTo(0,0)};
+window.addEventListener('hashchange',show);show();
+
+const fmt=(v,c)=>v==null?'':(c==='JPY'?'¥':'₩')+Math.round(v).toLocaleString('ko-KR');
+document.getElementById('cost').innerHTML=COSTS.map(([d,i,c,p,a,cur,n,s])=>`<tr><td>${esc(d)}</td><td>${esc(i)}</td><td>${esc(c)}</td><td>${p?esc(p):'<span class="blank">미입력</span>'}</td><td class="n">${a!=null?esc(fmt(a,cur)):`<span class="blank">${esc(cur)} 미입력</span>`}</td><td>${n?esc(n+'명'):''}</td><td class="n">${a!=null&&n?esc(fmt(a/n,cur)):''}</td><td><span class="pill${s==='정산완료'?' ok':''}">${esc(s)}</span></td></tr>`).join('');
+const tot=cur=>COSTS.filter(r=>r[5]===cur&&r[4]!=null).reduce((a,r)=>a+r[4],0);
+const done=COSTS.filter(r=>r[7]==='정산완료').length;
+document.getElementById('sum').innerHTML=`<div>원화 합계<strong>${esc(fmt(tot('KRW'),'KRW'))}</strong></div><div>엔화 합계<strong>${esc(fmt(tot('JPY'),'JPY'))}</strong></div><div>정산 완료<strong>${done} / ${COSTS.length}</strong></div>`;
+// ---- 먹을 것 랭킹 (공유 db) ----
+const $=id=>document.getElementById(id);
+const rankEl=$('rank'),stEl=$('eatStatus');
+let db=null,user=null,me=null,owner=false,canW=true;
+let foods=[],shops=[],likes={},names={},got={f:0,s:0,l:0},busy=false;
+const st=t=>{stEl.textContent=t};
+const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C1 8.5 3 5 6.5 5c2 0 3.5 1.1 4.5 2.6.3.5.8.5 1 0C13 6.1 14.5 5 16.5 5 20 5 22 8.5 21.6 11.7 19.5 16.4 12 21 12 21z"/></svg>';
+const safeUrl=u=>typeof u==='string'&&/^https:\/\//.test(u)?u:'';
+function rows(){
+ const cnt={},who={};
+ for(const [uid,arr] of Object.entries(likes))for(const f of arr){cnt[f]=(cnt[f]||0)+1;(who[f]??=[]).push(uid)}
+ const list=foods.map(f=>({...f,n:cnt[f.id]||0,who:who[f.id]||[]})).sort((a,b)=>b.n-a.n||(a.order??9e9)-(b.order??9e9)||(a.at||0)-(b.at||0));
+ let r=0,prev=-1;list.forEach((x,i)=>{if(x.n!==prev){r=i+1;prev=x.n}x.r=r});
+ return list;
+}
+function render(){
+ if(!(got.f&&got.l))return;
+ const list=rows(),max=Math.max(1,...list.map(x=>x.n)),mine=new Set(likes[me]||[]);
+ if(!list.length){rankEl.innerHTML='<li class="empty">아직 먹을 것이 없어요. 위의 추가 버튼으로 넣어 주세요.</li>';return}
+ rankEl.innerHTML=list.map(x=>{
+  const ss=shops.filter(s=>s.food===x.id);
+  const canDel=canW&&(owner||(me&&x.by===me));
+  return `<li class="rk${x.n>0&&x.r<=3?' top':''}">
+  <div class="no">${x.r}</div>
+  <div><h3>${esc(x.name)}</h3><div class="bar"><i style="width:${x.n/max*100}%"></i></div><div class="who" data-who="${esc(x.who.join(','))}"></div></div>
+  <button class="like${mine.has(x.id)?' on':''}" data-like="${esc(x.id)}" type="button" aria-pressed="${mine.has(x.id)}" aria-label="${esc(x.name)} 좋아요" ${canW&&me?'':'disabled'}>${heart}${x.n}</button>
+  <div class="sh">${ss.map(s=>{const u=safeUrl(s.url)||'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(s.name+' '+(s.area||'Fukuoka'));const d=canW&&(owner||(me&&s.by===me));return `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s.name)}${s.area?` <small>${esc(s.area)}</small>`:''}</a>${d?`<button class="del" type="button" data-dels="${esc(s.id)}" aria-label="${esc(s.name)} 삭제">✕</button>`:''}`}).join('')}
+  ${canW?`<button class="xs" type="button" data-shop="${esc(x.id)}">+ 가게</button>`:''}${canDel?`<button class="del" type="button" data-delf="${esc(x.id)}">음식 삭제</button>`:''}</div></li>`}).join('');
+ fillNames();
+}
+async function fillNames(){
+ if(!user)return;
+ const els=[...rankEl.querySelectorAll('[data-who]')];
+ const ids=[...new Set(els.flatMap(e=>e.dataset.who?e.dataset.who.split(','):[]))];
+ if(!ids.length)return;
+ let ps={};try{ps=await user.profiles(ids)||{}}catch(e){}
+ for(const e of els){const w=e.dataset.who?e.dataset.who.split(','):[];e.textContent=w.length?w.map(id=>id===me?'나':(ps[id]?.name||'멤버')).join(', ')+' 좋아요':''}
+}
+const fail=e=>{if(e?.code==='invalid_argument'){canW=false;$('openAdd').disabled=true;$('openMem').disabled=true;renderMembers();st('보기 전용 권한이라 좋아요와 추가는 할 수 없어요.');render()}else if(e?.code==='quota_exceeded'){st('저장 공간이 가득 찼어요. 오래된 항목을 지워 주세요.')}else st('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.')};
+rankEl.addEventListener('click',async ev=>{
+ const b=ev.target.closest('button');if(!b||!db||busy)return;
+ if(b.dataset.like){
+  const id=b.dataset.like,cur=new Set(likes[me]||[]);cur.has(id)?cur.delete(id):cur.add(id);
+  busy=true;try{await db.doc('likes/'+me).set({foods:[...cur]})}catch(e){fail(e)}busy=false;
+ }else if(b.dataset.shop){openShop(b.dataset.shop)}
+ else if(b.dataset.dels){busy=true;try{await db.doc('shops/'+b.dataset.dels).delete()}catch(e){fail(e)}busy=false}
+ else if(b.dataset.delf){const f=foods.find(x=>x.id===b.dataset.delf);if(!f)return;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 삭제';return}
+  busy=true;try{await db.doc('foods/'+f.id).delete();for(const s of shops.filter(s=>s.food===f.id))await db.doc('shops/'+s.id).delete()}catch(e){fail(e)}busy=false}
+});
+$('openAdd').onclick=()=>{$('addFood').hidden=false;$('openAdd').hidden=true;$('foodName').focus()};
+$('cancelAdd').onclick=()=>{$('addFood').hidden=true;$('openAdd').hidden=false;$('foodName').value=''};
+$('addFood').onsubmit=async ev=>{ev.preventDefault();const n=$('foodName').value.trim();if(!n||!db)return;
+ if(foods.some(f=>f.name===n)){st(`'${n}'은(는) 이미 있어요.`);return}
+ try{await db.collection('foods').add({name:n,by:me,at:Date.now()});$('foodName').value='';$('cancelAdd').onclick();st('추가했어요.')}catch(e){fail(e)}};
+let shopFor=null;
+function openShop(fid){shopFor=fid;const f=foods.find(x=>x.id===fid);$('shopTitle').textContent=`${f?f.name:''} 가게 추가`;$('shopForm').hidden=false;$('shopName').focus()}
+const closeShop=()=>{$('shopForm').hidden=true;['shopName','shopArea','shopUrl'].forEach(i=>$(i).value='');shopFor=null};
+$('cancelShop').onclick=closeShop;
+$('shopForm').onsubmit=async ev=>{ev.preventDefault();const name=$('shopName').value.trim();if(!name||!shopFor||!db)return;
+ const url=$('shopUrl').value.trim();if(url&&!safeUrl(url)){st('링크는 https:// 로 시작해야 해요.');return}
+ try{await db.collection('shops').add({food:shopFor,name,area:$('shopArea').value.trim(),url,by:me,at:Date.now()});closeShop();st('가게를 추가했어요.')}catch(e){fail(e)}};
+
+// ---- 멤버 · 토벌목록 (공유 db) ----
+let members=[],haul=[],gotM=0;
+const myMem=()=>me?members.find(m=>m.uid===me):null;
+function renderMembers(){
+ if(!gotM)return;
+ const mine=myMem();
+ const ord=[...members].sort((a,b)=>(b.uid===me&&!!me)-(a.uid===me&&!!me)||(a.at||0)-(b.at||0));
+ $('memChips').innerHTML=ord.length?ord.map(m=>`<span class="mc${me&&m.uid===me?' me':''}">${esc(m.name)}${me&&m.uid===me?' · 나':''}${m.uid?'':' <small>미연결</small>'}</span>`).join(''):'<span class="note">아직 멤버가 없어요. 멤버 추가로 이름을 넣어 주세요.</span>';
+ const free=members.filter(m=>!m.uid);
+ const html=(!me||!canW||mine)?'':`<p>지금 계정이 아직 멤버와 연결되지 않았어요. 누구세요?</p><div class="row">${free.map(m=>`<button class="btn ghost" type="button" data-claim="${esc(m.id)}">${esc(m.name)}이에요</button>`).join('')}<button class="btn" type="button" data-newme="1">새로 등록</button></div>`;
+ document.querySelectorAll('.claim').forEach(c=>{c.innerHTML=html;c.hidden=!html});
+ renderHaul(ord);
+}
+function renderHaul(ord){
+ if(!gotM)return;
+ ord??=[...members].sort((a,b)=>(b.uid===me&&!!me)-(a.uid===me&&!!me)||(a.at||0)-(b.at||0));
+ $('haulList').innerHTML=ord.map(m=>{
+  const isMe=!!me&&m.uid===me;
+  const its=haul.filter(h=>h.member===m.id).sort((a,b)=>(a.at||0)-(b.at||0));
+  return `<div class="hm${isMe?' me':''}"><h3>${esc(m.name)}${isMe?'<small>나</small>':''}</h3><ul>${its.map(i=>`<li class="${i.done?'done':''}"><button class="ck" type="button" data-done="${esc(i.id)}" aria-pressed="${!!i.done}" aria-label="${esc(i.name)} 샀어요" ${canW?'':'disabled'}>${i.done?'✓':''}</button><span>${esc(i.name)}${i.memo?`<small>${esc(i.memo)}</small>`:''}</span>${canW&&(owner||isMe||(me&&i.by===me))?`<button class="del" type="button" data-delh="${esc(i.id)}" aria-label="${esc(i.name)} 삭제">✕</button>`:''}</li>`).join('')||'<li class="none">아직 없어요</li>'}</ul>${canW?`<button class="xs" type="button" data-addh="${esc(m.id)}">+ 항목 추가</button>`:''}${owner&&!isMe?`<button class="del" type="button" data-delm="${esc(m.id)}">멤버 삭제</button>`:''}</div>`}).join('')+(canW?'<button class="hm add" type="button" data-addm="1">+ 멤버 추가</button>':'');
+}
+function openMem(asMe){
+ location.hash='home';
+ setTimeout(async()=>{$('memForm').hidden=false;$('openMem').hidden=true;
+  const can=!!me&&!myMem();$('memIsMe').disabled=!can;$('memIsMe').checked=can&&!!asMe;
+  if(asMe&&user&&!$('memName').value){try{const p=await user.me();if(p?.name)$('memName').value=p.name}catch(e){}}
+  $('memName').focus()},0);
+}
+const closeMem=()=>{$('memForm').hidden=true;$('openMem').hidden=false;$('memName').value=''};
+$('openMem').onclick=()=>openMem(!myMem());
+$('cancelMem').onclick=closeMem;
+$('memForm').onsubmit=async ev=>{ev.preventDefault();const n=$('memName').value.trim();if(!n||!db)return;
+ if(members.some(m=>m.name===n)){$('memName').setCustomValidity('이미 있는 이름이에요');$('memName').reportValidity();$('memName').setCustomValidity('');return}
+ const link=$('memIsMe').checked&&!!me&&!myMem();
+ try{await db.collection('members').add({name:n,uid:link?me:null,by:me,at:Date.now()});closeMem()}catch(e){fail(e)}};
+async function onShared(ev){
+ const b=ev.target.closest('button');if(!b||!db)return;
+ if(b.dataset.claim){if(myMem())return;try{await db.doc('members/'+b.dataset.claim).update({uid:me})}catch(e){fail(e)}}
+ else if(b.dataset.newme)openMem(true);
+ else if(b.dataset.addm)openMem(!myMem());
+ else if(b.dataset.addh){const sel=$('haulWho');sel.innerHTML=members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');sel.value=b.dataset.addh;$('haulForm').hidden=false;$('haulName').focus()}
+ else if(b.dataset.done){const i=haul.find(x=>x.id===b.dataset.done);if(i)try{await db.doc('haul/'+i.id).update({done:!i.done})}catch(e){fail(e)}}
+ else if(b.dataset.delh){try{await db.doc('haul/'+b.dataset.delh).delete()}catch(e){fail(e)}}
+ else if(b.dataset.delm){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='한 번 더 누르면 삭제';return}
+  const id=b.dataset.delm;try{for(const i of haul.filter(h=>h.member===id))await db.doc('haul/'+i.id).delete();await db.doc('members/'+id).delete()}catch(e){fail(e)}}
+}
+$('haulList').addEventListener('click',onShared);
+document.querySelectorAll('.claim').forEach(c=>c.addEventListener('click',onShared));
+const closeHaul=()=>{$('haulForm').hidden=true;$('haulName').value='';$('haulMemo').value=''};
+$('cancelHaul').onclick=closeHaul;
+$('haulForm').onsubmit=async ev=>{ev.preventDefault();const n=$('haulName').value.trim(),who=$('haulWho').value;if(!n||!who||!db)return;
+ try{await db.collection('haul').add({member:who,name:n,memo:$('haulMemo').value.trim(),done:false,by:me,at:Date.now()});closeHaul()}catch(e){fail(e)}};
+const offShared=t=>{$('memChips').innerHTML=`<span class="note">${esc(t)}</span>`;$('haulList').innerHTML=`<p class="note">${esc(t)}</p>`};
+
+(async()=>{
+ const c=window.claude;
+ if(!c?.use){const L='https://claude.ai/artifact/UKB9VLsBQaR6hwntbcZd3e';const m=`좋아요·추가 기능은 <a href="${L}" target="_blank" rel="noopener">Claude 버전</a>에서 동작해요.`;stEl.innerHTML=m;$('memChips').innerHTML=`<span class="note">${m}</span>`;$('haulList').innerHTML=`<p class="note">${m}</p>`;return}
+ const timer=setTimeout(()=>st('데이터를 아직 불러오지 못했어요. 연결을 확인해 주세요.'),10000);
+ [db,user]=await Promise.all([c.use('db'),c.use('user')]);
+ if(!db){clearTimeout(timer);st('로그인해야 좋아요와 추가를 할 수 있어요.');offShared('로그인해야 볼 수 있어요.');return}
+ if(user){me=await user.id();owner=(await user.isOwner())??false;const w=await user.can('data.write');if(w===false)canW=false}
+ if(!me)canW=false;
+ $('openAdd').disabled=!canW;$('openMem').disabled=!canW;
+ const done=()=>{if(got.f&&got.l&&got.s){clearTimeout(timer);st(canW?'좋아요를 눌러 순위를 정해요.':'보기 전용이에요. 좋아요는 편집 권한이 있는 멤버만 누를 수 있어요.')}};
+ const err=e=>{clearTimeout(timer);st('불러오지 못했어요. 페이지를 다시 열어 주세요.')};
+ db.collection('foods').onSnapshot(s=>{foods=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)got.f=1;render();done()},err);
+ db.collection('shops').onSnapshot(s=>{shops=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)got.s=1;render();done()},err);
+ db.collection('members').onSnapshot(s=>{members=s.docs.map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache)gotM=1;renderMembers()},err);
+ db.collection('haul').onSnapshot(s=>{haul=s.docs.map(d=>({id:d.id,...d.data()}));renderHaul()},err);
+ db.collection('likes').onSnapshot(s=>{likes={};s.docs.forEach(d=>{likes[d.id]=Array.isArray(d.data().foods)?d.data().foods:[]});if(!s.metadata.fromCache)got.l=1;render();done()},err);
+})();
+
+}
+</script>
+</body>
+</html>
